@@ -5,6 +5,10 @@
 <title>Homework Tracker</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Homework">
+<meta name="theme-color" content="#ffffff">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -75,6 +79,7 @@ small,.dim{color:var(--dim)}small{font-size:12.5px}
 .g24{gap:24px}.ra{display:flex;align-items:center;gap:10px;width:100%;padding:14px 20px;cursor:pointer;text-align:left;color:var(--ink)}.ra:hover{border-color:#c4b5fd}.ra svg{color:var(--b600)}.ra strong{font-weight:600;font-size:15.5px}.ra span{margin-left:auto;color:var(--b700);font-weight:500}.ra:focus-visible{outline:2px solid var(--b500);outline-offset:2px}.fd{list-style:none;margin:0;padding:0;display:grid;gap:14px}.fd li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:11px;align-items:start}.fd a{color:inherit;text-decoration:none;display:grid;gap:1px;overflow-wrap:anywhere}.fd a:hover strong{color:var(--b700)}.fd strong{font-weight:600}.av,.dt{width:38px;height:38px;display:grid;place-content:center;text-align:center;font-style:normal;font-size:12.5px;font-weight:600;background:var(--b100);color:var(--b700);border-radius:50%}.dt{border-radius:9px;line-height:1.1;font-weight:500}.dt b{font-size:15px;display:block}.dt.lt{background:#ffe4e6;color:#be123c}
 .big time{display:block;font-size:12.5px;color:var(--ink)}.tl{list-style:none;margin:4px 0 0;padding:14px 0 0;border-top:1px solid var(--soft);display:grid;gap:10px}.tl li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;position:relative;padding-left:18px;overflow-wrap:anywhere}.tl li::before{content:"";position:absolute;left:0;top:7px;width:8px;height:8px;border-radius:50%;background:var(--b500)}.tl li:not(:last-child)::after{content:"";position:absolute;left:3px;top:17px;bottom:-15px;width:2px;background:var(--b100)}.tl time{color:var(--dim)}.tl strong{font-weight:600}
 .up{border:1px solid var(--line);background:#fff;border-radius:10px;padding:14px;grid-template-rows:auto 1fr auto}.up .file{justify-self:stretch;justify-content:center;padding-block:16px;text-align:center}.up strong svg{color:var(--b600)}
+.pb{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center;padding:14px 20px}.pb>div:nth-child(2){flex:1 1 220px;display:grid}.pb .ib{color:var(--b600);display:flex}.how{margin:0;padding-left:20px;display:grid;gap:6px}
 .lk1{display:flex;gap:8px;flex-wrap:wrap}.lk1 input{flex:1 1 200px;width:auto;font-size:13px}.duo.top{align-items:start}.duo.top>section{display:block}
 .dz{border-color:#fecdd3}.dz .ch h2,.dz .ch h2 svg{color:#be123c}.pk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px}.pk label{display:flex;gap:11px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.pk label.on{border-color:#fda4af;background:#fff1f2}.pk input{width:18px!important;height:18px;min-height:0!important;margin:1px 0 0;flex:none;accent-color:#be123c}.pk small{display:block}.pk strong{font-weight:600}.b.dgr{background:#be123c;border-color:#be123c;color:#fff}
 .two3{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:24px;align-items:start}
@@ -306,7 +311,7 @@ async function up(id){
  const x=(f.name.match(/\.([a-z0-9]{2,5})$/i)?.[1]||'bin').toLowerCase(),path=`${id.split('-')[1]}/${mk()}.${x}`;
  await must(sb.storage.from('files').upload(path,f,{contentType:f.type||undefined}));
  return{id:path,name:f.name}}
-async function fn(action,body={}){const{data,error}=await sb.functions.invoke('accounts',{body:{action,...body}});
+async function fn(action,body={},name='accounts'){const{data,error}=await sb.functions.invoke(name,{body:{action,...body}});
  if(error){let m='';try{m=(await error.context.json()).error}catch{}throw Error(m||'The connection failed. Please try again.')}
  if(data?.error)throw Error(data.error);return data}
 const errText=e=>/failed to fetch|networkerror|load failed/i.test(e?.message||'')?'The connection failed. Nothing was saved, so please try again.':/row-level security|permission denied/i.test(e?.message||'')?'Your account cannot do this.':e?.message||'Something went wrong. Please try again.';
@@ -355,7 +360,7 @@ const V={
   if(isMgr(r))o+=card('Overdue across the team',list(a.filter(l=>late(l).length).map(l=>item(l,late(l).map(k=>`<div><small>${TASKS[k].n}</small><br>${resp(l,k)}</div>`).join(''))),'Nothing is overdue.'),'',1);
   return o},
  account(){if(!link)fn('my_link').then(x=>{link=x;if(route()[0]==='account')render()}).catch(e=>toast(errText(e),{err:true}));
-  return hd('My account',`${h(M[uid].label)} · ${h(M[uid].username)}`)+`<div class="duo top"><section class="card"><div class="ch"><h2>${I('link')}My personal link</h2></div><div class="cb"><p>Open this link to go straight into your account, without a username or password. Save it in your bookmarks.</p>${link?linkBox(link.token,'mylink')+`<small>Created ${ft(link.created_at)}${link.last_used_at?` · last used ${ft(link.last_used_at)}`:''}</small>`:'<p class="dim">Loading…</p>'}<p class="nte">Keep it private. Anyone with this link can open your account.</p><div><button class="b" data-act="newlink">${I('reshoot')} Make a new link</button></div><small>Making a new link stops the old one.</small></div></section>
+  return hd('My account',`${h(M[uid].label)} · ${h(M[uid].username)}`)+(view?'':pushCard())+`<div class="duo top"><section class="card"><div class="ch"><h2>${I('link')}My personal link</h2></div><div class="cb"><p>Open this link to go straight into your account, without a username or password. Save it in your bookmarks.</p>${link?linkBox(link.token,'mylink')+`<small>Created ${ft(link.created_at)}${link.last_used_at?` · last used ${ft(link.last_used_at)}`:''}</small>`:'<p class="dim">Loading…</p>'}<p class="nte">Keep it private. Anyone with this link can open your account.</p><div><button class="b" data-act="newlink">${I('reshoot')} Make a new link</button></div><small>Making a new link stops the old one.</small></div></section>
   <section class="card"><div class="ch"><h2>${I('key')}Change my password</h2></div><div class="cb"><form id="pf" class="stackv"><input type="text" autocomplete="username" value="${h(M[uid].username)}" hidden><label class="f">Current password<input id="p-old" type="password" autocomplete="current-password" required></label><label class="f">New password<input id="p-new" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Repeat the new password<input id="p-rep" type="password" autocomplete="new-password" minlength="8" required></label><p class="err-t" id="p-er" role="alert"></p><div><button class="b p">Change password</button></div></form><small>At least 8 characters. Forgot the current one? Ask a manager for a new password.</small></div></section></div>`},
  notifications(){const n=notifs(),un=n.filter(x=>x.un).length;return hd('Notifications',un?un+' unread':'',un?'<button class="b" data-act="readall">Mark all as read</button>':'')+`<section class="card">${n.length?`<div class="ls">${n.slice(0,200).map(x=>`<a class="nt${x.un?' un':''}" href="#lesson-${h(x.l.id)}" data-n="${h(x.id)}"><i></i><div dir="auto">${x.by?who(x.by)+' ':''}${h(x.text)}<small dir="auto">${h(lname(x.l))}${x.who?' · '+x.who:''}</small></div><small>${ft(x.t)}</small></a>`).join('')}</div>`:'<p class="emp">No notifications yet. You will see one here when a teammate moves a lesson forward.</p>'}</section>`},
  activity(){const e=visible().flatMap(l=>l.s.ev.filter(e=>!e.void).map(e=>({e,l}))).sort((a,b)=>b.e.t-a.e.t).slice(0,300);return hd('Activity','Everything that happened, newest first')+`<section class="card cb">${e.length?`<ul class="log">${e.map(({e,l})=>`<li><time>${ft(e.t)}</time><div><strong>${who(e.by)}</strong> <span dir="auto">${h(say(e,l))}</span><br><a href="#lesson-${h(l.id)}" dir="auto">${h(lname(l))}</a></div></li>`).join('')}</ul>`:'<p class="emp">Actions on lessons are listed here.</p>'}</section>`},
@@ -429,7 +434,7 @@ function render(force){
  if(!r){gate();return}
  $('top').hidden=false;document.body.classList.remove('gate');$('date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
  const[p,id]=route(),a=document.activeElement,f=a&&main.contains(a)&&a.id,ss=f&&a.selectionStart;
- main.innerHTML=V[p](id);
+ main.innerHTML=(p==='dashboard'?pushBar():'')+V[p](id);
  if(f&&$(f)){$(f).focus({preventScroll:true});try{$(f).setSelectionRange(ss,ss)}catch{}}
  chrome()}
 function chrome(){
@@ -442,9 +447,32 @@ function chrome(){
 function gate(){
  $('top').hidden=true;document.body.classList.add('gate');const box=(t,p,b='')=>main.innerHTML=`<div class="card gbox">${LOGO}<div><h1>${t}</h1><p class="dim">${p}</p></div>${b}</div>`;
  if(uid&&M[uid]&&!M[uid].active||uid&&!M[uid])box('Your account is not active','Ask a manager if you need access.','<button class="b" data-act="signout">Sign out</button>');
- else box(setup?'Create the first manager':'Homework Tracker',setup?'This is done once. You add everyone else from the Accounts page.':'Daif Academy · Homework production',`<form id="login" class="stackv" style="text-align:left">${setup?`<label class="f">Setup code<input id="lg-code" autocomplete="off" autocapitalize="characters" required></label><label class="f">Your name<input id="lg-name" dir="auto" autocomplete="name" required></label><label class="f">Your account<select id="lg-role"><option value="mgr_ac">Academic Manager</option><option value="mgr_ed">Video Editors Manager</option></select></label>`:''}<label class="f">Username<input id="lg-user" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label class="f">Password<input id="lg-pass" type="password" autocomplete="${setup?'new-password':'current-password'}" ${setup?'minlength="8"':''} required></label><p class="err-t" id="lg-er" role="alert"></p><button class="b p">${setup?'Create my account':'Sign in'}</button></form>${setup?'':'<p class="dim">Forgot your password? Ask a manager for a new one.</p>'}`);
+ else box(setup?'Create the first manager':'Homework Tracker',setup?'This is done once. You add everyone else from the Accounts page.':'Daif Academy · Homework production',`<form id="login" class="stackv" style="text-align:left">${setup?`<label class="f">Setup code<input id="lg-code" autocomplete="off" autocapitalize="characters" required></label><label class="f">Your name<input id="lg-name" dir="auto" autocomplete="name" required></label><label class="f">Your account<select id="lg-role"><option value="mgr_ac">Academic Manager</option><option value="mgr_ed">Video Editors Manager</option></select></label>`:''}<label class="f">Username<input id="lg-user" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label class="f">Password<input id="lg-pass" type="password" autocomplete="${setup?'new-password':'current-password'}" ${setup?'minlength="8"':''} required></label><p class="err-t" id="lg-er" role="alert"></p><button class="b p">${setup?'Create my account':'Sign in'}</button></form>${setup?'':'<form id="lkf" class="stackv" style="text-align:left"><label class="f">Or paste your personal link<input id="lk-in" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://" required></label><button class="b">Open with my link</button></form><p class="dim">Forgot your password? Ask a manager for a new one.</p>'}`);
 }
 
+
+/* ---------- Notifications on this phone or computer ---------- */
+let pushOn=false;
+const mark=(v)=>{try{if(v===undefined)return localStorage.getItem('push-for');v?localStorage.setItem('push-for',v):localStorage.removeItem('push-for')}catch{return null}};
+const hushed=v=>{try{if(v)localStorage.setItem('push-later',uid);return localStorage.getItem('push-later')===uid}catch{return false}};
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const canPush='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const pushState=()=>!canPush?(isIOS&&!navigator.standalone?'ios':'no'):Notification.permission==='denied'?'blocked':pushOn?'on':'off';
+async function pushSave(sub){const k=sub.toJSON();await must(sb.rpc('push_on',{p_endpoint:sub.endpoint,p_p256dh:k.keys.p256dh,p_auth:k.keys.auth}));mark(uid);pushOn=true}
+async function pushStart(){const reg=await navigator.serviceWorker.ready,{key}=await fn('key',{},'push');await(await reg.pushManager.getSubscription())?.unsubscribe();
+ await pushSave(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))}))}
+// On every visit: keep this device's address fresh, and never leave it listening for somebody who used it before.
+async function pushCheck(){if(!canPush)return;const reg=await navigator.serviceWorker.register('sw.js'),sub=await reg.pushManager.getSubscription(),mine=mark()===uid&&Notification.permission==='granted';
+ if(mine)await(sub?pushSave(sub):pushStart());else if(sub)await sub.unsubscribe();if(mine)render()}
+async function pushStop(){const sub=canPush&&await(await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();if(sub){await sb.rpc('push_off',{p_endpoint:sub.endpoint});await sub.unsubscribe()}mark('');pushOn=false}
+const pushBar=()=>{const s=pushState();return view||hushed()||!['off','ios'].includes(s)?'':`<section class="card pb"><span class="ib">${I('notifications')}</span><div><strong>Get each step on your phone</strong><small>A notification for each step that concerns you, even when the app is closed.</small></div><div class="row">${s==='ios'?'<a class="b p" href="#account">Show me how</a>':'<button class="b p" data-act="pushon">Turn on</button>'}<button class="b t" data-act="pushlater">Not now</button></div></section>`};
+function pushCard(){const s=pushState(),b={
+ on:`<p>On for this device. You get a notification for each step that concerns you.</p><div class="row"><button class="b" data-act="pushtest">Send a test</button><button class="b t" data-act="pushoff">Turn off on this device</button></div>`,
+ off:`<p>Get a notification for each step that concerns you, even when the app is closed. Do this on every phone or computer you use.</p><div><button class="b p" data-act="pushon">${I('notifications')} Turn on notifications</button></div>`,
+ blocked:`<p>Notifications are blocked for this app. Allow them in the ${isIOS?'iPhone settings: Settings, Notifications, Homework':'browser: press the icon beside the address, then Permissions or Site settings, and allow Notifications'}. Then open this page again.</p>`,
+ ios:`<p>On iPhone and iPad, the app has to be on the Home Screen first. It needs iOS 16.4 or later.</p><ol class="how"><li>Copy your personal link from this page.</li><li>Press the browser’s Share button, then <strong>Add to Home Screen</strong>.</li><li>Open <strong>Homework</strong> from the Home Screen and sign in there by pasting your personal link.</li><li>Press <strong>Turn on</strong>, then <strong>Allow</strong>.</li></ol>`,
+ no:`<p>This browser cannot receive notifications. Open the app in Chrome on Android${isIOS?', or update to iOS 16.4 or later':', or in Chrome, Edge or Firefox on a computer'}.</p>`}[s];
+ return`<section class="card"><div class="ch"><h2>${I('notifications')}Notifications on this device</h2>${s==='on'?chip('On','done'):''}</div><div class="cb">${b}</div></section>`}
 
 /* ---------- New lesson and edit dialog ---------- */
 function lessonDlg(l,pre={}){
@@ -481,7 +509,12 @@ const A={
  async savemem(d){await must(sb.rpc('save_account',{p_id:d.id,p_role:$('mr-'+d.id).value,p_name:$('ml-'+d.id).value,p_active:M[d.id].active}));clr('ml-'+d.id);await people2();toast('Saved')},
  async togglemem(d){const m=M[d.id];await must(sb.rpc('save_account',{p_id:d.id,p_role:m.role,p_name:m.label,p_active:!m.active}));await people2()},
  async resetpass(d){const p=pass();await fn('reset_password',{id:d.id,password:p});fresh={name:M[d.id].label,user:M[d.id].username,pass:p,role:M[d.id].role,link:isMgr(M[d.id].role)?'':(await fn('member_link',{id:d.id}).catch(()=>({}))).token};scrollTo(0,0);toast('New password set')},
- async signout(){await sb.auth.signOut();location.reload()},
+ async signout(){await pushStop().catch(()=>{});await sb.auth.signOut();location.reload()},
+ async pushon(){if(await Notification.requestPermission()!=='granted')throw Error('Notifications were not allowed. You can allow them in the settings of your phone or browser.');
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;await pushStart();const sub=await reg.pushManager.getSubscription();toast('Notifications are on');fn('test',{endpoint:sub.endpoint},'push').catch(()=>{})},
+ async pushoff(){await pushStop();toast('Notifications are off on this device')},
+ async pushtest(){const sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription();const x=await fn('test',{endpoint:sub?.endpoint},'push');if(!x.sent)throw Error('The test did not go through. Turn notifications off and on again.');toast('Test sent. It should arrive in a few seconds')},
+ pushlater(){hushed(1)},
  async newlink(){link=await fn('new_link');toast('New link ready. The old one no longer works')},
  async copylink(d){try{await navigator.clipboard.writeText(d.u);toast('Link copied')}catch{throw Error('Copying is blocked in this browser. Select the link and copy it.')}},
  async memlink(d){const x=await fn('member_link',{id:d.id});fresh={name:M[d.id].label,user:M[d.id].username,role:M[d.id].role,link:x.token};scrollTo(0,0)},
@@ -520,6 +553,7 @@ async function run(fn){if(busy)return;busy=true;document.body.style.cursor='prog
 document.addEventListener('submit',async e=>{
  if(e.target.id==='pf'){e.preventDefault();if(busy)return;busy=true;const er=$('p-er');er.textContent='';try{const o=$('p-old').value,n=$('p-new').value;if(n!==$('p-rep').value)throw Error('The two new passwords are not the same.');
   const a=await sb.auth.signInWithPassword({email:`${M[uid].username}@${DOMAIN}`,password:o});if(a.error)throw Error(/invalid/i.test(a.error.message)?'The current password is wrong.':a.error.message);await must(sb.auth.updateUser({password:n}));e.target.reset();toast('Password changed')}catch(x){er.textContent=errText(x)}finally{busy=false}return}
+ if(e.target.id==='lkf'){e.preventDefault();const k=/#l-(\w{20,})/.exec($('lk-in').value);if(k)location.hash='l-'+k[1];else $('lg-er').textContent='This is not a personal link. Copy it again from My account.';return}
  if(e.target.id!=='login')return;e.preventDefault();if(busy)return;busy=true;const g=i=>$(i).value.trim(),er=$('lg-er');er.textContent='';
  try{const u=g('lg-user').toLowerCase(),p=$('lg-pass').value;
   if(setup){await fn('setup',{code:g('lg-code'),name:g('lg-name'),role:g('lg-role'),username:u,password:p});setup=false}
@@ -567,6 +601,7 @@ async function enter(){
  await people2();if(!role()){render(true);return}
  const p=await must(sb.from('prefs').select('data').eq('user_id',uid).maybeSingle());P=p?.data||{};
  await loadAll();render(true);
+ pushCheck().catch(e=>console.warn('push',e));navigator.serviceWorker?.addEventListener('message',e=>{if(/^#lesson-\w+$/.test(e.data?.go))location.hash=e.data.go});
  let first=true;
  sb.channel('changes').on('postgres_changes',{event:'*',schema:'public',table:'events'},x=>x.eventType==='DELETE'?fullSoon():later(x.new?.lesson_id)).on('postgres_changes',{event:'*',schema:'public',table:'lessons'},x=>x.eventType==='DELETE'?fullSoon():later(x.new?.id)).on('postgres_changes',{event:'*',schema:'public',table:'app_state'},()=>fullSoon()).on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>people2().then(()=>render()).catch(()=>{}))
   .subscribe(s=>{if(s==='SUBSCRIBED'){if(!first)loadAll().catch(lost);first=false}});
