@@ -201,7 +201,7 @@ function fold(l){
   review:s.rounds.length?'done':p==='review'?'wait':'none',edit:s.open.length?'chg':s.revs.length?'done':'none',
   final:s.approved?'done':p==='final'?'wait':p==='more'||(p==='resh'&&s.revs.length)?'chg':'none',nova:s.nova?'done':p==='nova'?'prog':'none',comp:s.nova?'done':'none'};
  const lt=a=>a.at(-1)?.t;
- s.when={ppt:lt(s.ppts),rec:lt(ev.filter(e=>e.k==='rec'&&!e.void&&e.v!=='none'))||s.sent?.t,orig:lt(s.orig)||(p==='orig'?lt(ev.filter(e=>e.k==='rec'&&!e.void)):0),review:lt(s.rounds)||lt(s.orig),edit:s.open.length?s.open[0].t:lt(s.revs),final:s.approved?.t||(p==='final'?lt(s.revs):0),nova:s.nova?.t||s.approved?.t,comp:s.nova?.t};
+ s.when={ppt:lt(s.ppts),rec:(s.rec==='none'?0:lt(ev.filter(e=>e.k==='rec'&&!e.void&&e.v!=='none')))||s.sent?.t,orig:lt(s.orig)||(p==='orig'?lt(ev.filter(e=>e.k==='rec'&&!e.void)):0),review:lt(s.rounds)||lt(s.orig),edit:s.open.length?s.open[0].t:lt(s.revs),final:s.approved?.t||(p==='final'?lt(s.revs):0),nova:s.nova?.t||s.approved?.t,comp:s.nova?.t};
  s.pct=Math.round(Object.values(s.stage).filter(x=>x==='done').length/8*100);
  s.fin={ppt:!!s.ppts.length,rec:s.rec==='shot',edit:!!s.revs.length&&!s.open.length,review:!!s.approved,nova:!!s.nova};
  return s}
@@ -253,7 +253,7 @@ function say(e,l){
  switch(e.k){
   case'create':return'created the lesson';
   case'ppt':return'uploaded the PowerPoint'+(e.note?` (${e.note})`:'');
-  case'rec':return'set the recording to '+({none:'Not Started',prog:'In Progress',shot:'Shot'}[e.v]||'');
+  case'rec':return e.v==='none'&&e.r==='doctor'?'took back “I uploaded the videos”. It is not recorded yet':'set the recording to '+({none:'Not Started',prog:'In Progress',shot:'Shot'}[e.v]||'');
   case'send':return'sent the PowerPoint and the upload link to Dr Daif';
   case'shotdone':{const q=l.s.shots.find(x=>x.id===e.ref)?.q;return'uploaded the reshoot'+(q?': '+q:'')}
   case'orig':return'uploaded the original video link';
@@ -274,7 +274,7 @@ function forMe(e,l){
   case'ppt':return m||(r==='doctor'&&!!l.s.sent);
   case'send':return r==='doctor'||a.rec===uid;
   case'shotdone':return m||ed||ac;
-  case'rec':return m||(e.v==='shot'&&(ed||ac));
+  case'rec':return m||((e.v==='shot'||e.r==='doctor')&&(ed||ac));
   case'orig':case'rev':return m||ac;
   case'instr':return m||ed||(r==='doctor'&&!!e.shots?.length);
   case'approve':return m||ed||a.nova===uid;
@@ -359,7 +359,7 @@ const V={
   if(r==='mgr_ed')o+=card('Editing tasks delayed or unassigned',list(a.filter(l=>['orig','edit','more','resh'].includes(l.s.ph)&&(!l.assign?.edit||late(l).includes('edit'))).map(l=>item(l)),'Every open editing task is assigned and on time.'),'',1);
   if(isMgr(r))o+=card('Overdue across the team',list(a.filter(l=>late(l).length).map(l=>item(l,late(l).map(k=>`<div><small>${TASKS[k].n}</small><br>${resp(l,k)}</div>`).join(''))),'Nothing is overdue.'),'',1);
   return o},
- account(){if(!link)fn('my_link').then(x=>{link=x;if(route()[0]==='account')render()}).catch(e=>toast(errText(e),{err:true}));
+ account(){if(link)homeIcon(link.token).catch(()=>{});if(!link)fn('my_link').then(x=>{link=x;homeIcon(x.token).catch(()=>{});if(route()[0]==='account')render()}).catch(e=>toast(errText(e),{err:true}));
   return hd('My account',`${h(M[uid].label)} · ${h(M[uid].username)}`)+(view?'':pushCard())+`<div class="duo top"><section class="card"><div class="ch"><h2>${I('link')}My personal link</h2></div><div class="cb"><p>Open this link to go straight into your account, without a username or password. Save it in your bookmarks.</p>${link?linkBox(link.token,'mylink')+`<small>Created ${ft(link.created_at)}${link.last_used_at?` · last used ${ft(link.last_used_at)}`:''}</small>`:'<p class="dim">Loading…</p>'}<p class="nte">Keep it private. Anyone with this link can open your account.</p><div><button class="b" data-act="newlink">${I('reshoot')} Make a new link</button></div><small>Making a new link stops the old one.</small></div></section>
   <section class="card"><div class="ch"><h2>${I('key')}Change my password</h2></div><div class="cb"><form id="pf" class="stackv"><input type="text" autocomplete="username" value="${h(M[uid].username)}" hidden><label class="f">Current password<input id="p-old" type="password" autocomplete="current-password" required></label><label class="f">New password<input id="p-new" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Repeat the new password<input id="p-rep" type="password" autocomplete="new-password" minlength="8" required></label><p class="err-t" id="p-er" role="alert"></p><div><button class="b p">Change password</button></div></form><small>At least 8 characters. Forgot the current one? Ask a manager for a new password.</small></div></section></div>`},
  notifications(){const n=notifs(),un=n.filter(x=>x.un).length;return hd('Notifications',un?un+' unread':'',un?'<button class="b" data-act="readall">Mark all as read</button>':'')+`<section class="card">${n.length?`<div class="ls">${n.slice(0,200).map(x=>`<a class="nt${x.un?' un':''}" href="#lesson-${h(x.l.id)}" data-n="${h(x.id)}"><i></i><div dir="auto">${x.by?who(x.by)+' ':''}${h(x.text)}<small dir="auto">${h(lname(x.l))}${x.who?' · '+x.who:''}</small></div><small>${ft(x.t)}</small></a>`).join('')}</div>`:'<p class="emp">No notifications yet. You will see one here when a teammate moves a lesson forward.</p>'}</section>`},
@@ -414,17 +414,18 @@ async function count(){RS.n=null;render(true);if(!rsArgs().p_parts.length)return
 const lurl=t=>`${APP_URL}#l-${t}`;
 const linkBox=(t,id)=>`<div class="lk1"><input id="${id}" readonly value="${h(lurl(t))}" aria-label="Personal link"><button class="b p" data-act="copylink" data-u="${h(lurl(t))}">${I('copy')} Copy</button></div>`;
 function docPage(){
- const a=live(),rec=a.filter(l=>l.s.sent&&l.s.rec!=='shot'&&!l.s.orig.length),re=a.filter(l=>l.s.todo.length),n=rec.length+re.reduce((t,l)=>t+l.s.todo.length,0);
+ const a=live(),rec=a.filter(l=>l.s.sent&&l.s.rec!=='shot'&&!l.s.orig.length),re=a.filter(l=>l.s.todo.length),up=a.filter(l=>l.s.sent&&l.s.rec==='shot'&&!l.s.orig.length),n=rec.length+re.reduce((t,l)=>t+l.s.todo.length,0);
  const sub=l=>`<small dir="auto">${h(l.subject)} · Chapter ${h(l.chapter)} · Lesson ${h(l.lesson)}</small>`;
  const upl=l=>l.s.sent?att(null,l.s.sent.url,'Upload the videos here','folder'):'<p class="dim">The upload link has not been sent yet.</p>';
  return hd('My recordings',n?`${n} thing${n>1?'s':''} to record`:'Nothing to record right now')
  +(rec.length?rec.map(l=>`<section class="card"><div class="ch"><div><h2 dir="auto">${h(l.title)}</h2>${sub(l)}</div>${l.due?.rec?chip((l.due.rec<today?'Overdue, was due ':'Due ')+fd(l.due.rec),l.due.rec<today?'chg':'wait'):''}</div><div class="cb"><div class="duo"><div><h3>PowerPoint to record</h3>${att(l.s.ppts.at(-1).file,l.s.ppts.at(-1).url,'Homework PowerPoint','ppt')}</div><div><h3>Homework videos</h3>${upl(l)}</div></div>${l.s.sent.note?`<p class="nte" dir="auto">${h(l.s.sent.note)}</p>`:''}<div><button class="b p" data-act="rec" data-v="shot" data-l="${h(l.id)}">I uploaded the videos</button></div></div></section>`).join(''):re.length?'':'<section class="card"><p class="emp">New PowerPoints appear here when a manager sends them.</p></section>')
  +(re.length?`<h2 class="row">${I('reshoot')} Questions to reshoot</h2>`+re.map(l=>`<section class="card"><div class="ch"><div><h2 dir="auto">${h(l.title)}</h2>${sub(l)}</div>${chip('Reshoot needed','chg')}</div><div class="cb">${l.s.todo.map(q=>shotCard(l,q)).join('')}<div><h3 style="margin-bottom:6px">Upload the reshoot</h3>${upl(l)}</div></div></section>`).join(''):'')
+ +(up.length?`<section class="card"><div class="ch"><h2>${I('comp')}You said these are uploaded</h2></div><div class="cb">${up.map(l=>`<div class="row sp"><div><strong dir="auto">${h(l.title)}</strong><br>${sub(l)}<br><small>${ft(l.s.when.rec)}</small></div><button class="b" data-act="unrec" data-l="${h(l.id)}">${I('reshoot')} Undo</button></div>`).join('')}<small>Pressed it by mistake? Undo works until the video editor adds the original video.</small></div></section>`:'')
  +`<div><button class="b" data-act="proc" aria-expanded="${!!openD.proc}">${I('eye')} ${openD.proc?'Hide the process':'Follow the process'}</button></div>`
  +(openD.proc?(a.length?[...a].sort((x,y)=>(y.s.ev.at(-1)?.t||0)-(x.s.ev.at(-1)?.t||0)).map(l=>`<section class="card"><div class="ch"><div><h2 dir="auto">${h(l.title)}</h2>${sub(l)}</div>${l.s.nova?chip('Uploaded to Ednuva','done'):chip(PH[l.s.ph][0],PH[l.s.ph][1])}</div><div class="cb">${steps(l.s.stage,l.s.when)}${l.s.nova?`<div class="row sp"><span>Uploaded to Ednuva on ${ft(l.s.nova.t)}</span></div>${att(null,l.s.nova.url,'Final video on Ednuva','video')}`:`<p><span class="dim">Now:</span> ${PH[l.s.ph][3]} · ${resp(l,PH[l.s.ph][2])}</p>`}<ol class="tl">${l.s.ev.filter(e=>!e.void&&(FLOW.includes(e.k)||['send','shotdone','reopen'].includes(e.k))).map(e=>`<li><time>${ft(e.t)}</time><span><strong>${who(e.by)}</strong> <span dir="auto">${h(say(e,l))}</span></span></li>`).join('')}</ol></div></section>`).join(''):'<section class="card"><p class="emp">No lessons yet.</p></section>'):'')}
 
 /* ---------- Rendering ---------- */
-function route(){const x=location.hash.slice(1);if(role()==='doctor')return[['notifications','account'].includes(x)?x:'dashboard'];if(x.startsWith('lesson-'))return['lesson',x.slice(7)];return[V[x]&&x!=='lesson'?x:'dashboard']}
+function route(){const x=location.hash.slice(1);if(x.startsWith('l-'))return['account'];if(role()==='doctor')return[['notifications','account'].includes(x)?x:'dashboard'];if(x.startsWith('lesson-'))return['lesson',x.slice(7)];return[V[x]&&x!=='lesson'?x:'dashboard']}
 const typing=()=>{const a=document.activeElement;return a&&main.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='file'};
 function render(force){
  if(!ready)return;
@@ -454,10 +455,17 @@ function gate(){
 /* ---------- Notifications on this phone or computer ---------- */
 let pushOn=false;
 const mark=(v)=>{try{if(v===undefined)return localStorage.getItem('push-for');v?localStorage.setItem('push-for',v):localStorage.removeItem('push-for')}catch{return null}};
+const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{return null}};
 const hushed=v=>{try{if(v)localStorage.setItem('push-later',uid);return localStorage.getItem('push-later')===uid}catch{return false}};
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const inApp=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+// An iPhone keeps the Home Screen app apart from the browser, so the icon carries the personal link and signs in by itself.
+async function homeIcon(token){if(!isIOS||inApp||!token)return;const m=await(await fetch('manifest.webmanifest')).json();
+ Object.assign(m,{id:location.origin+m.id,start_url:lurl(token),scope:APP_URL,icons:m.icons.map(i=>({...i,src:new URL(i.src,APP_URL).href}))});
+ document.querySelector('link[rel=manifest]').href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m));
+ if(route()[0]==='account'&&!location.hash.startsWith('#l-'))history.replaceState(null,'','#l-'+token)}
 const canPush='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
-const pushState=()=>!canPush?(isIOS&&!navigator.standalone?'ios':'no'):Notification.permission==='denied'?'blocked':pushOn?'on':'off';
+const pushState=()=>!canPush?(isIOS&&!inApp?'ios':'no'):Notification.permission==='denied'?'blocked':pushOn?'on':'off';
 async function pushSave(sub){const k=sub.toJSON();await must(sb.rpc('push_on',{p_endpoint:sub.endpoint,p_p256dh:k.keys.p256dh,p_auth:k.keys.auth}));mark(uid);pushOn=true}
 async function pushStart(){const reg=await navigator.serviceWorker.ready,{key}=await fn('key',{},'push');await(await reg.pushManager.getSubscription())?.unsubscribe();
  await pushSave(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))}))}
@@ -470,7 +478,7 @@ function pushCard(){const s=pushState(),b={
  on:`<p>On for this device. You get a notification for each step that concerns you.</p><div class="row"><button class="b" data-act="pushtest">Send a test</button><button class="b t" data-act="pushoff">Turn off on this device</button></div>`,
  off:`<p>Get a notification for each step that concerns you, even when the app is closed. Do this on every phone or computer you use.</p><div><button class="b p" data-act="pushon">${I('notifications')} Turn on notifications</button></div>`,
  blocked:`<p>Notifications are blocked for this app. Allow them in the ${isIOS?'iPhone settings: Settings, Notifications, Homework':'browser: press the icon beside the address, then Permissions or Site settings, and allow Notifications'}. Then open this page again.</p>`,
- ios:`<p>On iPhone and iPad, the app has to be on the Home Screen first. It needs iOS 16.4 or later.</p><ol class="how"><li>Copy your personal link from this page.</li><li>Press the browser’s Share button, then <strong>Add to Home Screen</strong>.</li><li>Open <strong>Homework</strong> from the Home Screen and sign in there by pasting your personal link.</li><li>Press <strong>Turn on</strong>, then <strong>Allow</strong>.</li></ol>`,
+ ios:`<p>On iPhone and iPad, the app has to be on the Home Screen first. It needs iOS 16.4 or later.</p><ol class="how"><li>Stay on this page. Press the browser’s Share button, then <strong>Add to Home Screen</strong>. If you see <strong>Open as Web App</strong>, keep it on.</li><li>Open <strong>Homework</strong> from the Home Screen. It signs you in by itself.</li><li>Press <strong>Turn on</strong>, then <strong>Allow</strong>.</li></ol><p class="nte">On an iPhone, the address of this page holds your personal link. Do not send this page to anyone.</p>`,
  no:`<p>This browser cannot receive notifications. Open the app in Chrome on Android${isIOS?', or update to iOS 16.4 or later':', or in Chrome, Edge or Firefox on a computer'}.</p>`}[s];
  return`<section class="card"><div class="ch"><h2>${I('notifications')}Notifications on this device</h2>${s==='on'?chip('On','done'):''}</div><div class="cb">${b}</div></section>`}
 
@@ -509,7 +517,7 @@ const A={
  async savemem(d){await must(sb.rpc('save_account',{p_id:d.id,p_role:$('mr-'+d.id).value,p_name:$('ml-'+d.id).value,p_active:M[d.id].active}));clr('ml-'+d.id);await people2();toast('Saved')},
  async togglemem(d){const m=M[d.id];await must(sb.rpc('save_account',{p_id:d.id,p_role:m.role,p_name:m.label,p_active:!m.active}));await people2()},
  async resetpass(d){const p=pass();await fn('reset_password',{id:d.id,password:p});fresh={name:M[d.id].label,user:M[d.id].username,pass:p,role:M[d.id].role,link:isMgr(M[d.id].role)?'':(await fn('member_link',{id:d.id}).catch(()=>({}))).token};scrollTo(0,0);toast('New password set')},
- async signout(){await pushStop().catch(()=>{});await sb.auth.signOut();location.reload()},
+ async signout(){await pushStop().catch(()=>{});await sb.auth.signOut();keep('signed-out','1');history.replaceState(null,'',location.pathname);location.reload()},
  async pushon(){if(await Notification.requestPermission()!=='granted')throw Error('Notifications were not allowed. You can allow them in the settings of your phone or browser.');
   const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;await pushStart();const sub=await reg.pushManager.getSubscription();toast('Notifications are on');fn('test',{endpoint:sub.endpoint},'push').catch(()=>{})},
  async pushoff(){await pushStop();toast('Notifications are off on this device')},
@@ -525,6 +533,7 @@ const A={
   try{const{signedUrl:u}=await must(sb.storage.from('files').createSignedUrl(d.id,3600,pre?{}:{download:d.name}));if(w){w.opener=null;w.location.href=u}else location.href=u}catch(e){w?.close();throw e}},
  async ppt(d){const u=url(v(d.l,'ppt'),'The PowerPoint link'),f=`x-${d.l}-pptf`;if(!u&&!files[f])throw Error('Choose the PowerPoint file or add its link.');await push(d.l,{k:'ppt',url:u,file:await up(f),note:v(d.l,'pptn')});clr(`x-${d.l}-ppt`);openD['pn-'+d.l]=false;toast('PowerPoint uploaded')},
  async rec(d){if(L.find(l=>l.id===d.l).s.rec!==d.v)await push(d.l,{k:'rec',v:d.v})},
+ async unrec(d){await push(d.l,{k:'rec',v:'none'});toast('Undone. The homework is back in your list to record')},
  async send(d){const u=url(v(d.l,'send'),'The upload link');if(!u)throw Error('Add the link where Dr Daif uploads the videos.');await push(d.l,{k:'send',url:u,note:v(d.l,'sendn')});clr(`x-${d.l}-send`);openD['sn-'+d.l]=false;toast('Sent to Dr Daif')},
  async shotdone(d){await push(d.l,{k:'shotdone',ref:d.id});toast('Reshoot marked as done')},
  async orig(d){const u=url(v(d.l,'orig'),'The video link');if(!u)throw Error('Add the video link.');await push(d.l,{k:'orig',url:u});clr(`x-${d.l}-orig`);toast('Original video submitted')},
@@ -553,7 +562,7 @@ async function run(fn){if(busy)return;busy=true;document.body.style.cursor='prog
 document.addEventListener('submit',async e=>{
  if(e.target.id==='pf'){e.preventDefault();if(busy)return;busy=true;const er=$('p-er');er.textContent='';try{const o=$('p-old').value,n=$('p-new').value;if(n!==$('p-rep').value)throw Error('The two new passwords are not the same.');
   const a=await sb.auth.signInWithPassword({email:`${M[uid].username}@${DOMAIN}`,password:o});if(a.error)throw Error(/invalid/i.test(a.error.message)?'The current password is wrong.':a.error.message);await must(sb.auth.updateUser({password:n}));e.target.reset();toast('Password changed')}catch(x){er.textContent=errText(x)}finally{busy=false}return}
- if(e.target.id==='lkf'){e.preventDefault();const k=/#l-(\w{20,})/.exec($('lk-in').value);if(k)location.hash='l-'+k[1];else $('lg-er').textContent='This is not a personal link. Copy it again from My account.';return}
+ if(e.target.id==='lkf'){e.preventDefault();const k=/#l-(\w{20,})/.exec($('lk-in').value);if(k){keep('pasted','1');location.hash='l-'+k[1]}else $('lg-er').textContent='This is not a personal link. Copy it again from My account.';return}
  if(e.target.id!=='login')return;e.preventDefault();if(busy)return;busy=true;const g=i=>$(i).value.trim(),er=$('lg-er');er.textContent='';
  try{const u=g('lg-user').toLowerCase(),p=$('lg-pass').value;
   if(setup){await fn('setup',{code:g('lg-code'),name:g('lg-name'),role:g('lg-role'),username:u,password:p});setup=false}
@@ -595,13 +604,16 @@ const later=id=>{if(!id)return;queue.add(id);clearTimeout(timer);timer=setTimeou
 let ft2;const fullSoon=()=>{clearTimeout(ft2);ft2=setTimeout(()=>loadAll().catch(lost),400)};
 const lost=()=>{$('note').textContent='The connection is slow or lost. The page updates by itself when it returns.'};
 async function enter(){
- let why='';if(location.hash.startsWith('#l-')){const token=location.hash.slice(3);history.replaceState(null,'',location.pathname);try{const x=await fn('link_login',{token});await must(sb.auth.verifyOtp({token_hash:x.token_hash,type:'magiclink'}))}catch(e){why=errText(e)}}
+ let why='';if(location.hash.startsWith('#l-')){const token=location.hash.slice(3);history.replaceState(null,'',location.pathname);
+  // The Home Screen icon brings its link every time: it is only needed when nobody is signed in, and not after a sign-out.
+  const pasted=keep('pasted');keep('pasted','');
+  if(pasted||!inApp||!(keep('signed-out')||(await sb.auth.getSession()).data.session))try{const x=await fn('link_login',{token});await must(sb.auth.verifyOtp({token_hash:x.token_hash,type:'magiclink'}))}catch(e){why=errText(e)}}
  const{data:{session}}=await sb.auth.getSession();uid=session?.user.id||null;ready=true;
  if(!uid){setup=(await fn('status').catch(()=>({}))).setup||false;render(true);if(why&&$('lg-er'))$('lg-er').textContent=why;return}
- await people2();if(!role()){render(true);return}
+ keep('signed-out','');await people2();if(!role()){render(true);return}
  const p=await must(sb.from('prefs').select('data').eq('user_id',uid).maybeSingle());P=p?.data||{};
  await loadAll();render(true);
- pushCheck().catch(e=>console.warn('push',e));navigator.serviceWorker?.addEventListener('message',e=>{if(/^#lesson-\w+$/.test(e.data?.go))location.hash=e.data.go});
+ pushCheck().catch(e=>console.warn('push',e));if(isIOS&&!inApp&&!link)fn('my_link').then(x=>{link=x;return homeIcon(x.token)}).catch(()=>{});navigator.serviceWorker?.addEventListener('message',e=>{if(/^#lesson-\w+$/.test(e.data?.go))location.hash=e.data.go});
  let first=true;
  sb.channel('changes').on('postgres_changes',{event:'*',schema:'public',table:'events'},x=>x.eventType==='DELETE'?fullSoon():later(x.new?.lesson_id)).on('postgres_changes',{event:'*',schema:'public',table:'lessons'},x=>x.eventType==='DELETE'?fullSoon():later(x.new?.id)).on('postgres_changes',{event:'*',schema:'public',table:'app_state'},()=>fullSoon()).on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>people2().then(()=>render()).catch(()=>{}))
   .subscribe(s=>{if(s==='SUBSCRIBED'){if(!first)loadAll().catch(lost);first=false}});
