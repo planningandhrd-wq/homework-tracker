@@ -111,6 +111,7 @@ details.rq{border:1px solid var(--line);border-radius:8px;padding:4px 12px}detai
 .plan>div>div{display:grid;gap:6px}.plan .row{display:flex}.plan strong{font-weight:500}.plan .two{display:grid;gap:6px}
 .mem{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:end;padding-bottom:14px;border-bottom:1px solid var(--soft)}.mem:last-child{border:0;padding:0}
 dialog{border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);padding:24px;width:min(576px,calc(100vw - 24px));max-height:90dvh}dialog::backdrop{background:#0f172a66}
+#drw{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(420px,100vw);max-width:none;border:0;border-radius:0;padding:0;overflow:auto}#drw .ch{position:sticky;top:0;background:#fff;z-index:1}#drw .tl{margin:0;border:0;padding:18px 20px}#drw .tl li{grid-template-columns:minmax(0,1fr);gap:0}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:50;display:grid;gap:8px;width:min(340px,calc(100vw - 32px))}#toasts>*{background:var(--b700);color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 20px #0f172a33;text-decoration:none;overflow-wrap:anywhere}#toasts .err{background:#be123c}
 .err-t{color:#be123c}.err-t:empty{display:none}
 @media(max-width:1120px){.cols,.two3{grid-template-columns:minmax(0,1fr)}.plan .cb{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}}
@@ -119,6 +120,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:#fff;color:var
 .ir{grid-template-columns:92px minmax(0,1fr)}.ir .txt{grid-column:1/-1;order:3}.ir .w{order:4}.mem{grid-template-columns:minmax(0,1fr)}.log li{grid-template-columns:minmax(0,1fr);gap:0}}
 </style>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
+<dialog id="drw" aria-labelledby="drt"></dialog>
 <div id="toasts" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script src="config.js"></script>
@@ -248,7 +250,7 @@ function say(e,l){
   case'ppt':return'uploaded the PowerPoint'+(e.note?` (${e.note})`:'');
   case'rec':return'set the recording to '+({none:'Not Started',prog:'In Progress',shot:'Shot'}[e.v]||'');
   case'send':return'sent the PowerPoint and the upload link to Dr Daif';
-  case'shotdone':return'uploaded a reshoot: '+(l.s.shots.find(x=>x.id===e.ref)?.q||'');
+  case'shotdone':{const q=l.s.shots.find(x=>x.id===e.ref)?.q;return'uploaded the reshoot'+(q?': '+q:'')}
   case'orig':return'uploaded the original video link';
   case'instr':{const n=(e.items||[]).length,m=l.s.rounds.find(r=>r.id===e.id)?.more,a=[];if(e.pdf||e.pdfUrl||n)a.push('the edits');if(e.shots?.length)a.push('the questions to reshoot');return(m?'requested additional revisions: sent ':'sent ')+a.join(' and ')}
   case'rev':return'uploaded a revised video';
@@ -377,7 +379,7 @@ const V={
   const rounds=[...s.rounds].reverse().map(x=>`<details class="rq" id="r-${h(x.id)}-${x.done||0}"${x.done&&!openD['r-'+x.id+'-'+x.done]?'':' open'}><summary class="row" style="min-height:44px;cursor:pointer"><strong>Request ${x.n}</strong> ${x.done?chip('Done in version '+x.done,'done'):chip('New','chg')} <small>${ft(x.t)} · ${who(x.by)}</small></summary>${(x.items||[]).length?`<table class="edits"><thead><tr><th>Minute</th><th>Editing instruction</th><th>Priority</th></tr></thead><tbody>${x.items.map(y=>`<tr><td>${h(y.ts||'–')}</td><td><span dir="auto">${h(y.text)}</span>${att(y.file,y.url)?'<br>'+att(y.file,y.url):''}</td><td>${y.pr&&y.pr!=='Normal'?chip(y.pr,y.pr==='Urgent'?'chg':'wait'):'Normal'}</td></tr>`).join('')}</tbody></table>`:''}${x.pdf||x.pdfUrl?`<div style="margin-top:8px">${att(x.pdf,x.pdfUrl,'Editing instructions','pdf')}</div>`:''}${x.shots?.length?`<div class="stackv" style="margin-top:12px"><strong class="row">${I('reshoot')} Reshoot with Dr Daif</strong>${s.shots.filter(q=>q.rid===x.id).map(q=>shotCard(l,q)).join('')}</div>`:''}${x.note?`<p style="margin-top:8px" dir="auto">${h(x.note)}</p>`:''}</details>`).join('');
   const nx=L.filter(x=>!x.archived&&x.subject===l.subject&&+x.chapter===+l.chapter&&+x.lesson===+l.lesson+1)[0];
   const vids=s.revs.map((e,n)=>ver('Revised video, version '+(n+1),e,'Revised video, version '+(n+1),'video')).reverse().join('');
-  return`<div class="stackv"><div class="row sp"><small dir="auto"><a href="#lessons">Lessons</a> / ${h(l.subject)} · Chapter ${h(l.chapter)} · Lesson ${h(l.lesson)}</small><strong>${s.pct}% complete</strong></div><h1 dir="auto">${h(l.title)}</h1><div class="row">${ro?chip('Archived','none'):''}${chip(p[0],p[1])} ${lateChip(l)}</div>${l.notes?`<p dir="auto">${h(l.notes)}</p>`:''}</div>
+  return`<div class="stackv"><div class="row sp"><small dir="auto"><a href="#lessons">Lessons</a> / ${h(l.subject)} · Chapter ${h(l.chapter)} · Lesson ${h(l.lesson)}</small><div class="row"><strong>${s.pct}% complete</strong><button class="b" data-act="showlog" data-l="${i}" aria-haspopup="dialog">${I('activity')} Activity log</button></div></div><h1 dir="auto">${h(l.title)}</h1><div class="row">${ro?chip('Archived','none'):''}${chip(p[0],p[1])} ${lateChip(l)}</div>${l.notes?`<p dir="auto">${h(l.notes)}</p>`:''}</div>
   ${s.nova?`<div class="card donebar"><div><h2>Lesson completed</h2><p>Confirmed on Ednuva by ${who(s.nova.by)}, ${ft(s.nova.t)}.</p></div>${safe(s.nova.url)?`<a class="b" href="${h(s.nova.url)}" target="_blank" rel="noopener">${I('go')} Watch on Ednuva</a>`:''}${canCreate()?(nx?`<a class="b" href="#lesson-${h(nx.id)}">Open next lesson</a>`:btn('next','Create next lesson','')):''}</div>`:''}
   ${`<section class="card cb">${steps(s.stage,s.when)}</section>`}
   ${p[2]&&!ro?`<div class="card next row sp"><div><small>Next step</small><h3>${p[3]}</h3></div><div><small>Responsible</small><br><strong>${resp(l,p[2])}</strong>${l.due?.[p[2]]?`<br><small>Due ${fd(l.due[p[2]])}</small>`:''}</div></div>`:''}
@@ -390,7 +392,6 @@ const V={
   +sec('final','Final review',!s.revs.length?lock('Unlocks when a revised video is submitted.'):s.approved?`<p>Approved by ${who(s.approved.by)}, ${ft(s.approved.t)}.</p>${isMgr(r)&&!ro?`<details id="ro-${i}"${openD['ro-'+i]?' open':''}><summary class="b">Reopen this lesson</summary><div class="form" style="margin-top:10px">${fi('ro','Reason','')}<p class="dim">The approval${s.nova?' and Ednuva confirmation are':' is'} withdrawn. The history stays.</p><div>${btn('reopen','Reopen lesson','')}</div></div></details>`:''}`:s.open.length?lock('Waiting for the next revised video.'):act('review')?`<div class="row">${btn('approve','Approve edits')}<span class="dim">or send it back below</span></div>${comp()}`:wait('review'))
   +sec('nova','Upload to Ednuva',!s.approved?lock('Unlocks when the edits are approved.'):s.nova?ver('Final video',s.nova,'Final video on Ednuva','video'):act('nova')?`<div class="form">${fi('nova','Final Ednuva video link')}${tx('novan','Comment (optional)')}<div>${btn('nova','Confirm uploaded to Ednuva')}</div></div>`:wait('nova'))}
   <section class="card"><div class="ch"><h2>${I('comments')}Comments</h2></div><div class="cb">${s.comments.map(c=>`<div class="ver"><p dir="auto" style="white-space:pre-wrap">${h(c.text)}</p><small>${who(c.by)} · ${ft(c.t)}</small></div>`).join('')}${ro?'':`${tx('cm','Add a comment')}<div>${btn('comment','Post comment','')}</div>`}</div></section>
-  ${`<section class="card"><div class="ch"><h2>${I('activity')}Activity log</h2></div><div class="cb"><ul class="log">${[...s.ev].reverse().map(e=>`<li><time>${ft(e.t)}</time><div><strong>${who(e.by)}</strong> <span dir="auto">${h(say(e,l))}</span>${e.void?' <small>(had no effect because the stage had already moved on)</small>':''}</div></li>`).join('')}</ul></div></section>`}
   </div>
   ${`<aside class="card plan"><div class="ch"><h2>${I('people')}People and deadlines</h2></div><div class="cb">${Object.entries(TASKS).map(([k,t])=>{const o=late(l).includes(k);return`<div><div class="row sp"><strong>${t.n}</strong>${s.fin[k]?chip('Done','done'):o?chip('Overdue','chg'):''}</div>${isMgr(r)&&!ro?`<div class="two"><select id="as-${k}-${i}" data-as="${k}" data-l="${i}" aria-label="${t.n}: assigned to">${opts(people(k),l.assign?.[k],'Unassigned')}</select><input type="date" id="du-${k}-${i}" data-du="${k}" data-l="${i}" value="${h(l.due?.[k]||'')}" aria-label="${t.n}: deadline"></div>`:`<span>${resp(l,k)}${l.due?.[k]?' · due '+fd(l.due[k]):''}</span>`}</div>`}).join('')}<div><strong>Lesson details</strong><small>Responsible: ${l.owner?who(l.owner):'Not set'}<br>Created ${fd(l.date)} by ${who(l.createdBy)}</small></div>${isMgr(r)||(r==='academic'&&!ro)?`<div class="row">${btn('editinfo','Edit details','')}${isMgr(r)?btn('archive',ro?'Restore':'Archive','t'):''}</div>`:''}</div></aside>`}</div>`}
 };
@@ -468,6 +469,8 @@ const A={
  stat:d=>{F={q:'',sub:'',ch:'',le:'',st:'',ed:'',co:'all',stat:d.k};$('search').value='';go('lessons')},
  clearf:()=>{F={q:'',sub:'',ch:'',le:'',st:'',ed:'',co:'active',stat:''};$('search').value='';render(true)},
  unfile:d=>{delete files[d.id];render(true)},
+ showlog(d){const l=L.find(x=>x.id===d.l);$('drw').innerHTML=`<div class="ch"><div><h2 id="drt">${I('activity')}Activity log</h2><small dir="auto">${h(lname(l))}</small></div><button class="b" data-act="hidelog">Close</button></div><ol class="tl">${[...l.s.ev].reverse().map(e=>`<li><time>${ft(e.t)}</time><span><strong>${who(e.by)}</strong> <span dir="auto">${h(say(e,l))}</span>${e.void?' <small>(had no effect because the stage had already moved on)</small>':''}</span></li>`).join('')}</ol>`;$('drw').showModal()},
+ hidelog:()=>$('drw').close(),
  proc:()=>{openD.proc=!openD.proc},
  async addacc(){const g=i=>$(i).value.trim();if(!g('ac-role'))throw Error('Choose the account type.');const p=$('ac-pass').value;
   const n1=await fn('create',{name:g('ac-name'),username:g('ac-user'),password:p,role:g('ac-role')});fresh={name:g('ac-name'),user:g('ac-user').toLowerCase(),pass:p,role:g('ac-role'),link:isMgr(g('ac-role'))?'':(await fn('member_link',{id:n1.id}).catch(()=>({}))).token};clr('ac-');await people2();toast('Account added for '+fresh.name)},
@@ -539,7 +542,8 @@ document.addEventListener('focusout',e=>{const t=e.target,d=t.dataset;
  if(d?.du){const l=L.find(x=>x.id===d.l);if(l&&(t.value||'')!==(l.due?.[d.du]||'')&&!t.validity.badInput){const x=t.value;run(()=>push(d.l,{k:'due',task:d.du,v:x||null},{due:{[d.du]:x||null}}))}}
  setTimeout(()=>{if(pend&&!typing()&&!busy)render()},400)});
 document.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.id)openD[e.target.id]=e.target.open},true);
-addEventListener('hashchange',()=>{if(location.hash.startsWith('#l-')){location.reload();return}document.body.classList.remove('open');render(true);scrollTo(0,0)});
+$('drw').addEventListener('click',e=>{if(e.target===$('drw'))$('drw').close()});
+addEventListener('hashchange',()=>{$('drw').close();if(location.hash.startsWith('#l-')){location.reload();return}document.body.classList.remove('open');render(true);scrollTo(0,0)});
 
 
 /* ---------- Data: loads once, then follows changes live ---------- */
